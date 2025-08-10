@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zendesk Sidebar App - Test Version</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+                sans-serif;
+            background: #f8f9fa;
+        }
+        
+        .container {
+            padding: 16px;
+            max-width: 100%;
+        }
+        
+        .section {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .section h3 {
+            margin: 0 0 12px 0;
+            font-size: 16px;
+            font-weight: 600;
+            color: #2f3941;
+        }
+        
+        .field {
+            margin-bottom: 8px;
+        }
+        
+        .field strong {
+            color: #68737d;
+            font-size: 14px;
+        }
+        
+        .field-value {
+            color: #2f3941;
+            font-size: 14px;
+            margin-top: 2px;
+        }
+        
+        .description {
+            max-height: 60px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .posts-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .posts-list li {
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+            color: #2f3941;
+        }
+        
+        .posts-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .reply-draft {
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 12px;
+            font-size: 14px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            margin: 12px 0;
+        }
+        
+        .buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+        
+        .btn-primary {
+            background: #17494d;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #2f3941;
+        }
+        
+        .btn-secondary {
+            background: white;
+            color: #17494d;
+            border: 1px solid #17494d;
+        }
+        
+        .btn-secondary:hover {
+            background: #f8f9fa;
+        }
+        
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            color: #68737d;
+        }
+        
+        .error {
+            background: #fee;
+            border: 1px solid #fcc;
+            border-radius: 4px;
+            padding: 12px;
+            color: #c00;
+            font-size: 14px;
+        }
+        
+        .not-found {
+            color: #68737d;
+            font-style: italic;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .tone-selector {
+            margin-bottom: 12px;
+        }
+        
+        .tone-selector select {
+            padding: 6px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .test-banner {
+            background: #e3f2fd;
+            border: 1px solid #2196f3;
+            padding: 12px;
+            margin-bottom: 16px;
+            border-radius: 4px;
+            text-align: center;
+            color: #1976d2;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="module">
+        import React, { useState, useEffect } from 'https://esm.sh/react@18';
+        import ReactDOM from 'https://esm.sh/react-dom@18';
+        
+        const ZendeskApp = () => {
+            const [state, setState] = useState({
+                loading: true,
+                error: null,
+                ticket: null,
+                customer: null,
+                posts: [],
+                replyDraft: '',
+                tone: 'friendly'
+            });
+            
+            // Mock ZAF client for testing
+            const mockZAFClient = {
+                get: async () => ({
+                    'ticket.requester.email': 'Sincere@april.biz',
+                    'ticket.subject': 'Login Issues with My Account',
+                    'ticket.description': 'I am having trouble logging into my account. Every time I try to enter my credentials, I get an error message saying invalid username or password. I have tried resetting my password multiple times but the issue persists. This is very urgent as I need to access my account for an important project deadline tomorrow.'
+                }),
+                invoke: async () => {}
+            };
+            
+            useEffect(() => {
+                const initApp = async () => {
+                    try {
+                        // Use mock client for testing
+                        const client = window.ZAFClient ? window.ZAFClient.init() : mockZAFClient;
+                        
+                        if (window.ZAFClient) {
+                            await client.invoke('resize', { width: '100%', height: '600px' });
+                        }
+                        
+                        loadTicketData(client);
+                    } catch (error) {
+                        setState(prev => ({ ...prev, loading: false, error: 'Failed to initialize Zendesk app' }));
+                    }
+                };
+                
+                initApp();
+            }, []);
+            
+            const loadTicketData = async (client) => {
+                try {
+                    setState(prev => ({ ...prev, loading: true, error: null }));
+                    
+                    const data = await client.get(['ticket.requester.email', 'ticket.subject', 'ticket.description']);
+                    
+                    const ticket = {
+                        email: data['ticket.requester.email'],
+                        subject: data['ticket.subject'],
+                        description: data['ticket.description']
+                    };
+                    
+                    setState(prev => ({ ...prev, ticket }));
+                    
+                    // Fetch customer data
+                    await fetchCustomerData(ticket.email);
+                    
+                } catch (error) {
+                    setState(prev => ({ ...prev, loading: false, error: 'Failed to load ticket data' }));
+                }
+            };
+            
+            const fetchCustomerData = async (email) => {
+                try {
+                    // Fetch user by email
+                    const userResponse = await fetch(`https://jsonplaceholder.typicode.com/users?email=${encodeURIComponent(email)}`);
+                    if (!userResponse.ok) throw new Error('Failed to fetch user data');
+                    
+                    const users = await userResponse.json();
+                    
+                    if (users.length === 0) {
+                        setState(prev => ({ 
+                            ...prev, 
+                            loading: false, 
+                            customer: null, 
+                            posts: [],
+                            replyDraft: generateReplyDraft(prev.ticket, null, [], prev.tone)
+                        }));
+                        return;
+                    }
+                    
+                    const customer = users[0];
+                    
+                    // Fetch posts by user ID
+                    const postsResponse = await fetch(`https://jsonplaceholder.typicode.com/posts?userId=${customer.id}`);
+                    if (!postsResponse.ok) throw new Error('Failed to fetch posts');
+                    
+                    const allPosts = await postsResponse.json();
+                    const recentPosts = allPosts.slice(-3).reverse(); // Last 3 posts
+                    
+                    const replyDraft = generateReplyDraft(state.ticket, customer, recentPosts, state.tone);
+                    
+                    setState(prev => ({
+                        ...prev,
+                        loading: false,
+                        customer,
+                        posts: recentPosts,
+                        replyDraft
+                    }));
+                    
+                } catch (error) {
+                    setState(prev => ({ ...prev, loading: false, error: 'Failed to fetch customer data' }));
+                }
+            };
+            
+            const generateReplyDraft = (ticket, customer, posts, tone = 'friendly') => {
+                if (!ticket) return '';
+                
+                const customerName = customer ? customer.name : 'there';
+                const company = customer?.company?.name || 'your organization';
+                const city = customer?.address?.city || 'your location';
+                const subject = ticket.subject || 'your inquiry';
+                
+                if (tone === 'concise') {
+                    return `Hi ${customerName},
+
+Thanks for contacting us about "${subject}". I've reviewed your message and account details.
+
+Next steps:
+- I'll investigate the issue further
+- You'll receive an update within 24 hours
+- Please provide any additional details that might help
+
+Best regards`;
+                } else {
+                    return `Hi ${customerName},
+
+Thanks for reaching out about "${subject}". I've reviewed your message and account with ${company} in ${city}. 
+
+I understand your concern and I'm here to help resolve this for you. Based on the information provided, here's what I can do next:
+
+- Review your account details thoroughly
+- Investigate the specific issue you've mentioned
+- Coordinate with our technical team if needed
+- Provide you with a comprehensive solution
+
+Please confirm any extra details so I can proceed with the best possible resolution for you.
+
+Looking forward to helping you resolve this matter.
+
+Best regards`;
+                }
+            };
+            
+            const handleRegenerateReply = () => {
+                const newReply = generateReplyDraft(state.ticket, state.customer, state.posts, state.tone);
+                setState(prev => ({ ...prev, replyDraft: newReply }));
+            };
+            
+            const handleCopyToClipboard = async () => {
+                try {
+                    await navigator.clipboard.writeText(state.replyDraft);
+                    const btn = document.querySelector('.copy-btn');
+                    const originalText = btn.textContent;
+                    btn.textContent = 'Copied!';
+                    setTimeout(() => {
+                        btn.textContent = originalText;
+                    }, 2000);
+                } catch (error) {
+                    console.error('Failed to copy to clipboard:', error);
+                }
+            };
+            
+            const handleRefreshData = () => {
+                setState(prev => ({ ...prev, loading: true }));
+                setTimeout(() => {
+                    loadTicketData(window.ZAFClient ? window.ZAFClient.init() : mockZAFClient);
+                }, 500);
+            };
+            
+            const handleToneChange = (e) => {
+                const newTone = e.target.value;
+                setState(prev => ({ 
+                    ...prev, 
+                    tone: newTone,
+                    replyDraft: generateReplyDraft(prev.ticket, prev.customer, prev.posts, newTone)
+                }));
+            };
+            
+            const truncateText = (text, maxLength = 100) => {
+                if (!text) return '';
+                return text.length > maxLength ? text.substring(0, maxLength) + '...' : text;
+            };
+            
+            if (state.loading) {
+                return React.createElement('div', { className: 'container' },
+                    !window.ZAFClient && React.createElement('div', { className: 'test-banner' }, 
+                        '🧪 TEST MODE: Using mock ticket data (ZAF client not available)'
+                    ),
+                    React.createElement('div', { className: 'loading' }, 'Loading ticket data...')
+                );
+            }
+            
+            if (state.error) {
+                return React.createElement('div', { className: 'container' },
+                    !window.ZAFClient && React.createElement('div', { className: 'test-banner' }, 
+                        '🧪 TEST MODE: ZAF client not available outside Zendesk'
+                    ),
+                    React.createElement('div', { className: 'error' }, state.error),
+                    React.createElement('button', { 
+                        className: 'btn btn-secondary',
+                        onClick: handleRefreshData,
+                        style: { marginTop: '12px' }
+                    }, 'Retry')
+                );
+            }
+            
+            return React.createElement('div', { className: 'container' },
+                !window.ZAFClient && React.createElement('div', { className: 'test-banner' }, 
+                    '🧪 TEST MODE: Using mock data to demonstrate functionality'
+                ),
+                
+                // Ticket Section
+                React.createElement('div', { className: 'section' },
+                    React.createElement('h3', null, 'Ticket Information'),
+                    React.createElement('div', { className: 'field' },
+                        React.createElement('strong', null, 'Email: '),
+                        React.createElement('div', { className: 'field-value' }, state.ticket?.email || 'N/A')
+                    ),
+                    React.createElement('div', { className: 'field' },
+                        React.createElement('strong', null, 'Subject: '),
+                        React.createElement('div', { className: 'field-value' }, state.ticket?.subject || 'N/A')
+                    ),
+                    React.createElement('div', { className: 'field' },
+                        React.createElement('strong', null, 'Description: '),
+                        React.createElement('div', { className: 'field-value description' }, 
+                            truncateText(state.ticket?.description, 150)
+                        )
+                    )
+                ),
+                
+                // Customer Section
+                React.createElement('div', { className: 'section' },
+                    React.createElement('h3', null, 'Customer Profile'),
+                    state.customer ? [
+                        React.createElement('div', { key: 'name', className: 'field' },
+                            React.createElement('strong', null, 'Name: '),
+                            React.createElement('div', { className: 'field-value' }, state.customer.name)
+                        ),
+                        React.createElement('div', { key: 'company', className: 'field' },
+                            React.createElement('strong', null, 'Company: '),
+                            React.createElement('div', { className: 'field-value' }, state.customer.company?.name || 'N/A')
+                        ),
+                        React.createElement('div', { key: 'city', className: 'field' },
+                            React.createElement('strong', null, 'City: '),
+                            React.createElement('div', { className: 'field-value' }, state.customer.address?.city || 'N/A')
+                        ),
+                        React.createElement('div', { key: 'website', className: 'field' },
+                            React.createElement('strong', null, 'Website: '),
+                            React.createElement('div', { className: 'field-value' }, state.customer.website || 'N/A')
+                        )
+                    ] : React.createElement('div', { className: 'not-found' }, 'Customer not found')
+                ),
+                
+                // Recent Posts Section
+                state.customer && React.createElement('div', { className: 'section' },
+                    React.createElement('h3', null, 'Recent Posts (Last 3)'),
+                    state.posts.length > 0 ? 
+                        React.createElement('ul', { className: 'posts-list' },
+                            ...state.posts.map((post, index) =>
+                                React.createElement('li', { key: post.id || index }, 
+                                    truncateText(post.title, 80)
+                                )
+                            )
+                        ) :
+                        React.createElement('div', { className: 'not-found' }, 'No recent posts found')
+                ),
+                
+                // Reply Draft Section
+                React.createElement('div', { className: 'section' },
+                    React.createElement('h3', null, 'Smart Reply Draft'),
+                    React.createElement('div', { className: 'tone-selector' },
+                        React.createElement('label', null, 'Tone: '),
+                        React.createElement('select', { 
+                            value: state.tone, 
+                            onChange: handleToneChange 
+                        },
+                            React.createElement('option', { value: 'friendly' }, 'Friendly'),
+                            React.createElement('option', { value: 'concise' }, 'Concise')
+                        )
+                    ),
+                    React.createElement('div', { className: 'reply-draft' }, state.replyDraft),
+                    React.createElement('div', { className: 'buttons' },
+                        React.createElement('button', { 
+                            className: 'btn btn-primary copy-btn',
+                            onClick: handleCopyToClipboard
+                        }, 'Copy to Clipboard'),
+                        React.createElement('button', { 
+                            className: 'btn btn-secondary',
+                            onClick: handleRegenerateReply
+                        }, 'Regenerate'),
+                        React.createElement('button', { 
+                            className: 'btn btn-secondary',
+                            onClick: handleRefreshData
+                        }, 'Refresh Data')
+                    )
+                )
+            );
+        };
+        
+        ReactDOM.render(React.createElement(ZendeskApp), document.getElementById('root'));
+    </script>
+</body>
+</html>
