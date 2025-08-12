@@ -1,0 +1,14 @@
+
+{
+  "name": "zendesk-sidebar-app",
+  "version": "1.0.0",
+  "description": "Zendesk Sidebar Application",
+  "scripts": {
+    "build": "mkdir -p dist && cp -r app/* dist/",
+    "dev": "cd app && python -m http.server 8000",
+    "start": "serve dist"
+  },
+  "dependencies": {
+    "serve": "^14.0.0"
+  }
+}
