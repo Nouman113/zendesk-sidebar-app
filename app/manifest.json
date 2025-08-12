@@ -9,7 +9,7 @@
   "location": {
     "support": {
       "ticket_sidebar": {
-        "url": "assets/index.html",
+        "url": "https://zendesk-sidebar-bz0xj4pm3-noumanarshads-projects-9f569fb8.vercel.app/assets/index.html",
         "flexible": true
       }
     }
