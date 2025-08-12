@@ -2,14 +2,26 @@
   "version": 2,
   "builds": [
     {
-      "src": "package.json",
-      "use": "@vercel/node"
+      "src": "app/**/*",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
     {
+      "src": "/",
+      "dest": "/app/assets/index.html"
+    },
+    {
+      "src": "/test",
+      "dest": "/app/assets/test-with-mock-data.html"
+    },
+    {
+      "src": "/assets/(.*)",
+      "dest": "/app/assets/$1"
+    },
+    {
       "src": "/(.*)",
-      "dest": "/dist/$1"
+      "dest": "/app/$1"
     }
   ]
 }
